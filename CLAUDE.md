@@ -29,3 +29,4 @@ Where I've Been: a static travel-map app (index.html + config.js + countries-dat
 - Bump `APP_VERSION` in index.html on every change; the owner checks the map corner to confirm a deploy.
 - Never overwrite `config.js` (it holds the owner's live Supabase URL and anon key). Fetch from GitHub before editing.
 - Database changes ship as `.sql` files the owner runs in Supabase's SQL Editor.
+- Parked features and ideas live in ROADMAP.md.
