@@ -182,8 +182,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .chat-older { align-self: center; margin: 4px 0 8px; }
 .chat-empty { align-self: center; margin: auto; }
 .chat-compose { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; padding: 8px 0; background: var(--surface); }
-.chat-compose textarea { flex: 1; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; resize: none; background: var(--surface); color: var(--ink); }
-.chat-send { width: auto; padding: 10px 18px; }
+.chat-compose textarea { flex: 1 1 auto; width: auto; min-width: 0; min-height: 44px; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; resize: none; background: var(--surface); color: var(--ink); }
+.chat-compose .chat-send { flex: 0 0 auto; width: auto; margin: 0; padding: 10px 18px; }
 .share-dlg { border: 0; padding: 0; background: transparent; max-width: none; max-height: none; color: var(--ink); }
 .share-dlg::backdrop { background: rgba(10, 16, 24, .55); backdrop-filter: blur(2px); }
 .share-box { background: var(--surface); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.35); width: min(940px, calc(100vw - 48px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: hidden; }
@@ -519,7 +519,7 @@ details.more .more-body { display: grid; gap: 18px; padding: 4px 12px 14px; }
 "use strict";
 
 /* Bump on every change so it's easy to see which version is live. */
-const APP_VERSION = "v1.23 · Nov 28, 2026 · preview 6";
+const APP_VERSION = "v1.23 · Nov 28, 2026 · preview 7";
 
 /* ---------- Reference data ---------- */
 const CONTINENTS = {
