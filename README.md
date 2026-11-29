@@ -76,6 +76,9 @@ flowchart LR
 | `supabase/functions/chat-webhook/index.ts` | Edge Function the chat service calls for each message; saves it to chat_messages. JWT verification off. |
 | `admin-delete-user.sql` | Lets site admins delete a traveler's account (circle hand-over, then all their data). Run after admin.sql and add-circles.sql. |
 | `supabase/functions/admin-users/index.ts` | Edge Function behind the admin console's Delete account: removes photo files and chat messages, then calls admin_delete_user. |
+| `manifest.webmanifest`, `sw.js`, `offline.html`, `icons/` | Make the site installable as an app (home-screen icon, full screen, offline page, chat notifications). |
+| `add-push.sql` | Chat notifications: devices that turned them on, and server-only signing keys. |
+| `supabase/functions/push/index.ts` | Edge Function that hands out the notification key (creating it on first use) and sends test notifications. |
 | `add-photos.sql` | Photos: private storage bucket, photos table (10 per place), sharing switch and community photos. Run once. |
 | `add-parks.sql` | National parks map: table, regions, leaderboard, rank and the 'parks' default view. Run once. |
 | `add-state-leaderboards.sql` | State leaderboards and state rank (run after add-states.sql). Run once. |

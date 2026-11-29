@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1f56d6">
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Been">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Where I've Been</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -203,6 +211,26 @@ button, input, textarea { font: inherit; color: inherit; }
 .nudge-ico { font-size: 26px; }
 .circles-nudge .nudge-go { width: auto; flex: none; padding: 8px 14px; margin: 0; }
 .nudge-x { all: unset; cursor: pointer; color: var(--muted); padding: 4px; }
+.notify-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); font-size: 13.5px; }
+.notify-ico { font-size: 20px; }
+.notify-txt { flex: 1; min-width: 180px; }
+.notify-box .notify-go { width: auto; flex: none; margin: 0; padding: 8px 14px; }
+.install-tip { display: flex; align-items: center; gap: 10px; border: 1px solid var(--accent); background: var(--accent-soft, #e6edff); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; }
+.inst-ico { font-size: 22px; }
+.inst-txt { flex: 1; min-width: 0; }
+.install-tip .inst-go { width: auto; flex: none; margin: 0; padding: 8px 14px; }
+.ios-share { display: inline-block; font-weight: 700; color: var(--accent); }
+@media (max-width: 760px) {
+  input, textarea, select { font-size: 16px !important; }   /* stops iPhone zooming into fields */
+  .app { grid-template-rows: 52vh auto; grid-template-rows: 52dvh auto; }
+  .panel { padding-bottom: env(safe-area-inset-bottom); }
+  .circles-nudge { bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .cchip, .viewsw button, .linkbtn { min-height: 34px; }
+  .map-title { right: 64px; }                       /* keep the subtitle clear of the zoom buttons */
+  .map-title p { font-size: 12.5px; }
+  #appVersion { right: 10px; bottom: 46px; font-size: 10px; }   /* above the legend, not on it */
+}
+@media (display-mode: standalone) { .map-title { padding-top: env(safe-area-inset-top); } }
 .share-dlg { border: 0; padding: 0; background: transparent; max-width: none; max-height: none; color: var(--ink); }
 .share-dlg::backdrop { background: rgba(10, 16, 24, .55); backdrop-filter: blur(2px); }
 .share-box { background: var(--surface); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.35); width: min(940px, calc(100vw - 48px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: hidden; }
@@ -458,6 +486,7 @@ details.more .more-body { display: grid; gap: 18px; padding: 4px 12px 14px; }
       <ul class="conts" id="conts"></ul>
       <button type="button" class="badge-row" id="badgeRow" aria-label="See all badges"></button>
       <div class="circles-strip" id="circlesStrip" hidden></div>
+      <div class="install-tip" id="installTip" role="note" hidden></div>
       <div class="status" id="status"><span id="statusText"><i class="dot"></i>Connecting…</span><span style="display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="linkbtn" id="importBtn">Import a list</button><button type="button" class="linkbtn" id="copyBtn">Copy my list</button><button type="button" class="linkbtn" id="circlesBtn" hidden>Circles</button><button type="button" class="linkbtn" id="profileBtn" hidden>Profile</button><a class="linkbtn" id="adminLink" href="admin.html" hidden>Admin</a><button type="button" class="linkbtn" id="signOutBtn" hidden>Sign out</button><button type="button" class="linkbtn" id="helpBtn">Help</button></span></div>
     </div>
 
@@ -540,7 +569,7 @@ details.more .more-body { display: grid; gap: 18px; padding: 4px 12px 14px; }
 "use strict";
 
 /* Bump on every change so it's easy to see which version is live. */
-const APP_VERSION = "v1.24 · Nov 28, 2026";
+const APP_VERSION = "v1.25 · Nov 28, 2026 · preview";
 
 /* ---------- Reference data ---------- */
 const CONTINENTS = {
@@ -879,7 +908,7 @@ async function loadRecords() {
   renderSummary();
   await loadCircles();
   if (tab === "board") { loadBoard(true); renderList(); }
-  if (authMode !== "reset") maybeJoinPending();
+  if (authMode !== "reset" && !openChatFromLink()) maybeJoinPending();
 }
 
 
@@ -1119,7 +1148,15 @@ function openHelp() {
           "Photos: each member chooses whether to share their photos with each circle. Shared photos appear on a place's page under \"Shared with you\".",
           "Admins can invite, rename the circle, make other members admins, remove members, make a new invite link (the old one stops working) and delete the circle. Not every member is an admin.",
           "Each circle has its own chat (the 💬 Chat button). Only members can read it; you can delete your own messages and admins can delete any.",
+          "Notifications: turn on chat notifications at the top of the Circles page, separately on each phone or computer. On iPhone and iPad, add the app to your Home Screen first (Share → Add to Home Screen) and turn them on from there.",
           "You can be in up to 10 circles, each with up to 50 people. You don't need to join the traveler community to be in a circle."
+        ])),
+      sec("Use it like an app",
+        UL([
+          "iPhone or iPad: open whereihavebeen.com in Safari, tap Share (the square with an arrow), then Add to Home Screen.",
+          "Android: open it in Chrome and tap Install when it's offered (or ⋮ → Add to Home screen / Install app).",
+          "Computer: in Chrome or Edge, click the install icon at the right end of the address bar.",
+          "It then opens full screen from its own icon, and you can turn on chat notifications at the top of the Circles page."
         ])),
       sec("Common questions",
         Q("What counts as a country?",
@@ -1158,6 +1195,11 @@ function showView(v) {
   $("listView").hidden = v !== "list";
   $("detailView").hidden = v !== "detail";
   $("authView").hidden = v !== "auth";
+  // On phones the panel sits below the map: bring a newly opened page into view.
+  if (v === "detail" && window.matchMedia("(max-width: 760px)").matches) {
+    const d = $("detailView");
+    requestAnimationFrame(() => { if (d.getBoundingClientRect().top > window.innerHeight * 0.6) d.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  }
 }
 function authMsg(text, bad) { const m = $("authMsg"); m.textContent = text; m.style.color = bad ? "var(--danger)" : ""; }
 function setAuthMode(m) {
@@ -1279,7 +1321,7 @@ $("googleBtn").onclick = async () => {
   const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectUrl() } });
   if (error) authMsg(error.message, true);
 };
-$("signOutBtn").onclick = async () => { await sb.auth.signOut(); };
+$("signOutBtn").onclick = async () => { await pushDisable(); await sb.auth.signOut(); };
 
 function openProfile() {
   const dvSel = el("select", { id: "profileView", class: "select" },
@@ -1379,6 +1421,7 @@ function openProfile() {
     try {
       await removeAllMyPhotos();
       try { await sb.functions.invoke("chat", { body: { action: "forget" } }); } catch {}
+      await pushDisable();
       const { error } = await sb.rpc("delete_my_account");
       if (error) {
         delMsg.textContent = /function|schema cache|does not exist/i.test(error.message || "")
@@ -2683,6 +2726,7 @@ async function openCircles(focusId) {
     el("button", { type: "button", class: "back", onclick: closeDetail }, "← Back"),
     el("div", { class: "d-head" }, el("h2", { text: "Circles" })),
     el("p", { class: "hint", text: "A circle is a private group you invite people to: family, friends, a travel club. Members compare maps on the circle's leaderboard, see who has been where, and can share photos with each other. Only screen names are shown; never email, trips or notes." }),
+    notifyControl(),
     box);
   await Promise.all([loadCircles(), loadInvites()]);
   drawCircles(box);
@@ -3160,6 +3204,95 @@ function renderCirclesStrip() {
     el("button", { type: "button", class: "visit-btn on nudge-go", onclick: () => { dismissNudge(); openCircles(); } }, "Start one"),
     el("button", { type: "button", class: "nudge-x", "aria-label": "Dismiss", onclick: dismissNudge }, "✕"));
   refreshChatBadgesSoon(false);
+}
+
+/* ---------- Installable app: service worker, "Install the app" tip, links that open a chat ---------- */
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isPhoneish = () => window.matchMedia("(max-width: 760px), (pointer: coarse)").matches;
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; renderInstallTip(); });
+window.addEventListener("appinstalled", () => { installPrompt = null; dismissInstallTip(); toast("Installed. Open Where I've Been from your home screen."); });
+function dismissInstallTip() { try { localStorage.setItem("wib-install-tip", "1"); } catch {} const t = $("installTip"); if (t) t.hidden = true; }
+function renderInstallTip() {
+  const t = $("installTip"); if (!t) return;
+  let seen = false; try { seen = localStorage.getItem("wib-install-tip") === "1"; } catch {}
+  const show = !isStandalone() && !seen && (installPrompt || (isIOS() && isPhoneish()));
+  t.hidden = !show;
+  if (!show) return;
+  const how = installPrompt
+    ? el("button", { type: "button", class: "visit-btn on inst-go", onclick: async () => { const p = installPrompt; installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} renderInstallTip(); } }, "Install")
+    : el("span", { class: "hint" }, "Tap ", el("b", { text: "Share" }), " ", el("span", { class: "ios-share", "aria-hidden": "true", text: "⬆︎" }), " then ", el("b", { text: "Add to Home Screen" }), ".");
+  t.replaceChildren(el("span", { class: "inst-ico", text: "📲" }),
+    el("div", { class: "inst-txt" }, el("b", { text: "Use it like an app" }), el("br"), "Open your map from your home screen, full screen, with chat notifications.", installPrompt ? null : el("br"), installPrompt ? null : how),
+    installPrompt ? how : null,
+    el("button", { type: "button", class: "nudge-x", "aria-label": "Dismiss", onclick: dismissInstallTip }, "✕"));
+}
+
+/* Links like /#chat=<circle id> (from notifications) open that circle's chat once signed in. */
+function pendingChatLink() { const m = /(?:^#|&)chat=([0-9a-f-]{36})/.exec(location.hash); return m && m[1]; }
+function openChatFromLink(id) {
+  id = id || pendingChatLink();
+  if (!id || !session) return false;
+  const c = myCircles.find(x => x.id === id);
+  if (!c) return false;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  openCircleChat(c);
+  return true;
+}
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(e => console.warn("service worker", e)); });
+  navigator.serviceWorker.addEventListener("message", e => {
+    if (e.data && e.data.type === "open") { const u = new URL(e.data.url); location.hash = u.hash; openChatFromLink(); }
+  });
+}
+
+/* ---------- Chat notifications on this device (web push) ---------- */
+const b64u = s => { const p = "=".repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushState() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return isIOS() && !isStandalone() ? "install-first" : "unsupported";
+  if (isIOS() && !isStandalone()) return "install-first";
+  if (Notification.permission === "denied") return "blocked";
+  try { const reg = await navigator.serviceWorker.ready; return (await reg.pushManager.getSubscription()) ? "on" : "off"; } catch { return "off"; }
+}
+async function pushEnable() {
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") throw new Error(perm === "denied" ? "Notifications are blocked for this site in your settings." : "Notifications weren't allowed.");
+  const { data, error } = await sb.functions.invoke("push", { body: { action: "key" } });
+  if (error || !data || !data.publicKey) throw new Error("Notifications aren't set up yet. The site owner needs to add the push function in Supabase.");
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(data.publicKey) });
+  const j = sub.toJSON();
+  const r = await sb.rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent.slice(0, 200) });
+  if (r.error) throw new Error(/function|schema cache/i.test(r.error.message || "") ? "Notifications aren't set up yet. The site owner needs to run add-push.sql." : r.error.message);
+}
+async function pushDisable() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) { if (sb && session) await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); }
+  } catch (e) { console.warn("push off", e); }
+}
+function notifyControl() {
+  const box = el("div", { class: "notify-box" }, el("span", { class: "hint", text: "Checking notifications…" }));
+  const draw = async () => {
+    const st = await pushState();
+    const msg = el("span", { class: "hint", "aria-live": "polite" });
+    const btn = (label, fn, primary) => { const b = el("button", { type: "button", class: primary ? "visit-btn on notify-go" : "linkbtn" }, label);
+      b.onclick = async () => { b.disabled = true; msg.textContent = ""; try { await fn(); } catch (e) { msg.textContent = e.message || String(e); msg.style.color = "var(--danger)"; } finally { b.disabled = false; } draw(); };
+      return b; };
+    const row = [el("span", { class: "notify-ico", text: st === "on" ? "🔔" : "🔕" })];
+    if (st === "on") row.push(el("div", { class: "notify-txt" }, el("b", { text: "Chat notifications are on for this device" }), el("br"), "You'll hear about new messages in your circles."),
+      btn("Send a test", async () => { await sb.functions.invoke("push", { body: { action: "test" } }); toast("Test sent"); }), btn("Turn off", pushDisable));
+    else if (st === "off") row.push(el("div", { class: "notify-txt" }, el("b", { text: "Get notified about new chat messages" }), el("br"), "On this device, when someone in your circles posts."), btn("Turn on", pushEnable, true));
+    else if (st === "install-first") row.push(el("div", { class: "notify-txt" }, el("b", { text: "Notifications on iPhone and iPad" }), el("br"), "Add Where I've Been to your Home Screen first (Share ⬆︎ → Add to Home Screen), open it from there, and turn them on here."));
+    else if (st === "blocked") row.push(el("div", { class: "notify-txt" }, el("b", { text: "Notifications are blocked" }), el("br"), "Allow notifications for this site in your browser or phone settings, then come back here."));
+    else row.push(el("div", { class: "notify-txt" }, "This browser can't show notifications."));
+    box.replaceChildren(...row, msg);
+  };
+  draw();
+  return box;
 }
 
 function closeDetail() {
@@ -3774,6 +3907,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && selected) 
     if (view !== "countries") switchView(view); else renderAll();
   }).catch(() => {});
   readJoinLink();
+  renderInstallTip();
   initAuth().then(() => {
     if (location.hash === "#help") openHelp();
     if (pendingJoin() && !session) authMsg("You've been invited to a circle. Sign in, or create an account, and you'll join it right after.");

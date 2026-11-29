@@ -2,6 +2,9 @@
 
 Releases of Where I've Been. Each release is one production deploy; the version shows in the map's bottom-right corner.
 
+## Pending release (on `preview`, not yet live)
+- v1.25: Use it like an app. Where I've Been can be installed to the home screen (iPhone/iPad: Share → Add to Home Screen; Android and desktop Chrome/Edge: Install). It gets its own icon, opens full screen, starts faster and shows a friendly page when offline (a service worker; pages always load fresh when online, so new versions appear right away). A one-time "Use it like an app" tip on phones. Chat notifications: turn them on at the top of the Circles page, per device; each new circle message notifies the other members' devices, and tapping it opens that chat (iPhone/iPad need the Home Screen app first). Signing out or deleting your account turns them off for that device. Phone layout tidy-ups: no zoom-in on text fields on iPhone, subtitle clear of the zoom buttons, version tag clear of the legend, pages opened from the map scroll into view. Help has a "Use it like an app" section. Requires add-push.sql, the new push Edge Function and the updated chat-webhook.
+
 ## v1.24 · Nov 28, 2026 (live)
 - v1.24: Circles are easier to find. A 👥 Circles button next to your name, with a red count of unread chat messages and pending invitations. A "Your circles" strip under the badges: one chip per circle (click to open its chat, with its unread count), invitations highlighted, and + Start a circle; for people with no circles it explains what circles are. A one-time "New: Circles" note at the bottom of the screen for people who haven't joined or started one (closing it, or joining a circle, hides it for good on that device). Counts update live while the app is open. The small Circles text link is gone.
 
