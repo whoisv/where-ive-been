@@ -158,6 +158,8 @@ td.pick input, th.pick input { width: 16px; height: 16px; accent-color: var(--ac
 .invbar select { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 7px 8px; max-width: 260px; }
 .inv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
 .inv-list li { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; background: var(--bg); }
+.btn.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+.btn.danger:hover { background: var(--danger); color: var(--surface); }
 .inv-list li.ok { box-shadow: inset 3px 0 0 var(--good); }
 </style>
 </head>
@@ -630,19 +632,53 @@ function renderInviteBar() {
   bar.hidden = false;
   const n = picked.size;
   const clear = Object.assign(el("button", { type: "button", class: "btn", text: "Clear" }), { onclick: () => { picked.clear(); renderTable(); } });
-  if (!adminCircles) { bar.replaceChildren(el("b", { text: `${n} selected` }), el("span", { class: "hint", text: "Loading your circles…" }), clear); loadAdminCircles().then(renderInviteBar); return; }
+  const del = Object.assign(el("button", { type: "button", class: "btn danger", text: n === 1 ? "Delete account" : `Delete ${n} accounts` }), { onclick: deleteSelected });
+  if (!adminCircles) { bar.replaceChildren(el("b", { text: `${n} selected` }), el("span", { class: "hint", text: "Loading your circles…" }), clear, del); loadAdminCircles().then(renderInviteBar); return; }
   if (!adminCircles.length) {
     bar.replaceChildren(el("b", { text: `${n} selected` }),
       el("span", { class: "hint" }, adminCircles.err ? "Circles aren't set up yet (run add-circles.sql). " : "You're not an admin of any circle yet. Create one on the map under Circles, then come back. ",
-        Object.assign(el("button", { type: "button", class: "ga-link", text: "Check again" }), { onclick: () => { adminCircles = null; renderInviteBar(); } })), clear);
+        Object.assign(el("button", { type: "button", class: "ga-link", text: "Check again" }), { onclick: () => { adminCircles = null; renderInviteBar(); } })), clear, del);
     return;
   }
   const sel = el("select", { "aria-label": "Circle" }, ...adminCircles.map(c => el("option", { value: c.id, text: `${c.name} (${c.members})` })));
   if (renderInviteBar.last && adminCircles.some(c => c.id === renderInviteBar.last)) sel.value = renderInviteBar.last;
   sel.onchange = () => { renderInviteBar.last = sel.value; };
   const go = Object.assign(el("button", { type: "button", class: "btn primary", text: `Invite ${n} to circle` }), { onclick: () => sendCircleInvites(sel.value) });
-  bar.replaceChildren(el("b", { text: `${n} selected` }), el("span", { class: "hint", text: "Invite to" }), sel, go, clear);
+  bar.replaceChildren(el("b", { text: `${n} selected` }), el("span", { class: "hint", text: "Invite to" }), sel, go, clear, del);
 }
+/* Delete selected accounts: photos, chat, circle hand-over, then the account (admin-users function). */
+async function deleteSelected() {
+  const people = data.users.filter(u => picked.has(u.id));
+  if (!people.length) return;
+  const list = people.map(u => u.email || u.id).join("\n");
+  if (!confirm(`Permanently delete ${people.length === 1 ? "this account" : "these " + people.length + " accounts"}?\n\n${list}\n\nTheir map, trips, notes, photos and chat messages are removed. Circles they ran pass to another member. This can't be undone.`)) return;
+  const typed = prompt(`Type DELETE to confirm.`);
+  if ((typed || "").trim().toUpperCase() !== "DELETE") return;
+  const dlg = $("gaDlg");
+  const ul = el("ul", { class: "inv-list" });
+  const status = el("p", { class: "hint", text: "Deleting…" });
+  dlg.replaceChildren(
+    el("div", { class: "ga-top" }, el("h2", { id: "gaTitle", text: "Delete accounts" }),
+      Object.assign(el("button", { type: "button", class: "ga-x", "aria-label": "Close", text: "✕" }), { onclick: () => dlg.close() })),
+    el("div", { class: "ga-body" }, status, ul));
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  dlg.onclose = null;
+  dlg.showModal();
+  let done = 0;
+  for (const u of people) {
+    const { data: r, error } = await sb.functions.invoke("admin-users", { body: { action: "delete", user_id: u.id } });
+    let err = r && r.error;
+    if (error && !err) { try { const b = await error.context.json(); err = b && b.error; } catch {} err = err || error.message; }
+    if (err && /not found|404|Failed to send/i.test(err)) err = "The admin-users function isn't set up in Supabase yet.";
+    if (!err) { done++; picked.delete(u.id); }
+    ul.append(el("li", { class: err ? "" : "ok" }, el("span", { text: u.email || u.id }), el("span", { class: err ? "ga-err" : "hint", text: err || "Deleted" })));
+    if (err && /isn't set up/.test(err)) break;
+  }
+  status.className = done ? "ga-ok" : "hint";
+  status.textContent = done ? `Deleted ${done} account${done === 1 ? "" : "s"}.` : "Nothing was deleted.";
+  if (done) load();
+}
+
 async function sendCircleInvites(circleId) {
   renderInviteBar.last = circleId;
   const circle = adminCircles.find(c => c.id === circleId);

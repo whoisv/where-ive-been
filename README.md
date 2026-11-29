@@ -74,6 +74,8 @@ flowchart LR
 | `add-chat.sql` | Circle chat archive: a copy of every chat message, readable only by circle members. |
 | `supabase/functions/chat/index.ts` | Edge Function: signs people in to chat and keeps each circle's chat members and moderators in step with the circle. Secrets STREAM_API_KEY, STREAM_API_SECRET. |
 | `supabase/functions/chat-webhook/index.ts` | Edge Function the chat service calls for each message; saves it to chat_messages. JWT verification off. |
+| `admin-delete-user.sql` | Lets site admins delete a traveler's account (circle hand-over, then all their data). Run after admin.sql and add-circles.sql. |
+| `supabase/functions/admin-users/index.ts` | Edge Function behind the admin console's Delete account: removes photo files and chat messages, then calls admin_delete_user. |
 | `add-photos.sql` | Photos: private storage bucket, photos table (10 per place), sharing switch and community photos. Run once. |
 | `add-parks.sql` | National parks map: table, regions, leaderboard, rank and the 'parks' default view. Run once. |
 | `add-state-leaderboards.sql` | State leaderboards and state rank (run after add-states.sql). Run once. |
