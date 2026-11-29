@@ -71,6 +71,9 @@ flowchart LR
 | `add-circles.sql` | Circles: private invite-only groups with admins, circle leaderboards, who-has-been-where and photo sharing. Run once, after add-photos.sql. |
 | `add-circle-invites.sql` | Circle invitations by email (pending invitations, Join/Decline). Run after add-circles.sql. |
 | `supabase/functions/circle-invite/index.ts` | Edge Function that creates accounts for new invitees and emails circle invitations through Resend. Deploy in Supabase → Edge Functions; secrets RESEND_API_KEY, INVITE_FROM, SITE_URL. |
+| `add-chat.sql` | Circle chat archive: a copy of every chat message, readable only by circle members. |
+| `supabase/functions/chat/index.ts` | Edge Function: signs people in to chat and keeps each circle's chat members and moderators in step with the circle. Secrets STREAM_API_KEY, STREAM_API_SECRET. |
+| `supabase/functions/chat-webhook/index.ts` | Edge Function the chat service calls for each message; saves it to chat_messages. JWT verification off. |
 | `add-photos.sql` | Photos: private storage bucket, photos table (10 per place), sharing switch and community photos. Run once. |
 | `add-parks.sql` | National parks map: table, regions, leaderboard, rank and the 'parks' default view. Run once. |
 | `add-state-leaderboards.sql` | State leaderboards and state rank (run after add-states.sql). Run once. |

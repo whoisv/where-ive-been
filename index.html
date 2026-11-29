@@ -163,6 +163,27 @@ button, input, textarea { font: inherit; color: inherit; }
 .circle-card.invite { border-color: var(--accent); }
 .circle-body > .add { justify-self: start; }
 .circle-visitors { margin: 8px 0 0; font-size: 13.5px; }
+.chat-btn { margin-left: auto; font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--accent); color: var(--accent); background: var(--surface); border-radius: 999px; padding: 3px 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.chat-badge { background: #d93025; color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; line-height: 17px; min-width: 17px; text-align: center; }
+.chat-sub { font-weight: 400; color: var(--muted); font-size: .7em; }
+.chat-list { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 10px; height: calc(100vh - 330px); min-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.chat-day { align-self: center; font-size: 11.5px; color: var(--muted); background: var(--surface); border-radius: 999px; padding: 2px 10px; margin: 8px 0 4px; }
+.chat-msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 85%; }
+.chat-msg.mine { align-self: flex-end; align-items: flex-end; }
+.chat-name { font-size: 12px; color: var(--muted); margin: 6px 0 2px 8px; }
+.chat-bubble { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; padding: 7px 11px 7px; font-size: 14.5px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-msg.mine .chat-bubble { background: var(--accent); border-color: var(--accent); color: #fff; border-radius: 14px 14px 4px 14px; }
+.chat-msg.mine .chat-bubble a { color: #fff; }
+.chat-msg.gone .chat-bubble { background: transparent; color: var(--muted); }
+.chat-time { font-size: 10.5px; opacity: .65; margin-left: 8px; white-space: nowrap; }
+.chat-del { all: unset; cursor: pointer; font-size: 11px; margin-left: 6px; opacity: 0; }
+.chat-bubble:hover .chat-del, .chat-del:focus, .chat-del.armed { opacity: .85; }
+@media (hover: none) { .chat-del { opacity: .6; } }
+.chat-older { align-self: center; margin: 4px 0 8px; }
+.chat-empty { align-self: center; margin: auto; }
+.chat-compose { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.chat-compose textarea { flex: 1; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; resize: none; background: var(--surface); color: var(--ink); }
+.chat-send { width: auto; padding: 10px 18px; }
 .share-dlg { border: 0; padding: 0; background: transparent; max-width: none; max-height: none; color: var(--ink); }
 .share-dlg::backdrop { background: rgba(10, 16, 24, .55); backdrop-filter: blur(2px); }
 .share-box { background: var(--surface); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.35); width: min(940px, calc(100vw - 48px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: hidden; }
@@ -498,7 +519,7 @@ details.more .more-body { display: grid; gap: 18px; padding: 4px 12px 14px; }
 "use strict";
 
 /* Bump on every change so it's easy to see which version is live. */
-const APP_VERSION = "v1.23 · Nov 23, 2026 · preview 3";
+const APP_VERSION = "v1.23 · Nov 28, 2026 · preview 4";
 
 /* ---------- Reference data ---------- */
 const CONTINENTS = {
@@ -1076,6 +1097,7 @@ function openHelp() {
           "Circle members see each other's screen name, home, counts and which places they've visited (\"From your circles\" on a place page), plus a circle leaderboard on the Leaderboard tab. Never email, trips or notes.",
           "Photos: each member chooses whether to share their photos with each circle. Shared photos appear on a place's page under \"Shared with you\".",
           "Admins can invite, rename the circle, make other members admins, remove members, make a new invite link (the old one stops working) and delete the circle. Not every member is an admin.",
+          "Each circle has its own chat (the 💬 Chat button). Only members can read it; you can delete your own messages and admins can delete any.",
           "You can be in up to 10 circles, each with up to 50 people. You don't need to join the traveler community to be in a circle."
         ])),
       sec("Common questions",
@@ -1335,6 +1357,7 @@ function openProfile() {
     delBtn.disabled = true; delBtn.textContent = "Deleting…"; delMsg.textContent = ""; delMsg.style.color = "";
     try {
       await removeAllMyPhotos();
+      try { await sb.functions.invoke("chat", { body: { action: "forget" } }); } catch {}
       const { error } = await sb.rpc("delete_my_account");
       if (error) {
         delMsg.textContent = /function|schema cache|does not exist/i.test(error.message || "")
@@ -1384,7 +1407,7 @@ function handleSession(s, event) {
   $("signOutBtn").hidden = !s;
   $("profileBtn").hidden = !s;
   $("circlesBtn").hidden = !s;
-  if (!s) myCircles = [];
+  if (!s) { myCircles = []; chatDisconnect(); }
   $("shareBtn").hidden = !s;
   if (!s) $("adminLink").hidden = true;
   if (s && prev === s.user.id && P.mode === "cloud" && !pendingCodes().size) setStatus("ok", signedInText());
@@ -2670,6 +2693,7 @@ function drawCircles(box) {
     el("p", { class: "hint", text: `${inv.invited_by} invited you · ${inv.members} member${inv.members == 1 ? "" : "s"}` }),
     el("button", { type: "button", class: "add", onclick: () => openInvite(inv) }, "See invitation")));
   box.replaceChildren(personal, ...invites, ...myCircles.map(c => circleCard(c, box)), createBox);
+  if (myCircles.length) refreshChatBadges();
 }
 
 function circleCard(c, box) {
@@ -2678,7 +2702,9 @@ function circleCard(c, box) {
   const d = el("details", { class: "circle-card" },
     el("summary", { class: "circle-head" }, el("b", { text: c.name }),
       el("span", { class: "circle-tag", text: `${c.members} member${c.members == 1 ? "" : "s"}` }),
-      admin ? el("span", { class: "circle-tag admin", text: "Admin" }) : null),
+      admin ? el("span", { class: "circle-tag admin", text: "Admin" }) : null,
+      el("button", { type: "button", class: "chat-btn", onclick: e => { e.preventDefault(); e.stopPropagation(); openCircleChat(c); } },
+        "💬 Chat", el("span", { class: "chat-badge", "data-chat-badge": c.id, hidden: true }))),
     body);
   let filled = false;
   const fill = () => { if (!filled) { filled = true; circleBody(c, body, box); } };
@@ -2851,6 +2877,196 @@ function circleVisitors(code) {
     if (selected === code) show(circleVisitCache[code].rows);
   }); }
   return p;
+}
+
+/* ---------- Circle chat ----------
+   The chat screen is ours; a vendor adapter only moves messages. To switch vendors, add an adapter
+   with the same methods and have the "chat" Edge Function return its name as `provider`.
+   Adapter: connect(info) · disconnect() · unread() → {roomId: n} · open(roomId, {onNew, onUpdate, onDelete}) →
+            { messages, canModerate, send(text), remove(id), older() → [msgs], read(), close() }
+   Message shape everywhere: { id, text, userId, name, at, deleted } */
+const CHAT_ADAPTERS = {
+  stream: (() => {
+    let client = null;
+    const map = m => ({ id: m.id, text: m.text || "", userId: m.user && m.user.id, name: (m.user && m.user.name) || "Traveler",
+      at: m.created_at instanceof Date ? m.created_at.toISOString() : m.created_at, deleted: m.type === "deleted" || !!m.deleted_at });
+    return {
+      async connect(info) {
+        if (client && client.userID === info.user.id) return;
+        let mod;
+        try { mod = await import("https://esm.sh/stream-chat@9"); }
+        catch { mod = await import("https://cdn.jsdelivr.net/npm/stream-chat@9/+esm"); }
+        const SC = mod.StreamChat || (mod.default && mod.default.StreamChat) || mod.default;
+        client = SC.getInstance(info.apiKey);
+        if (client.userID && client.userID !== info.user.id) await client.disconnectUser();
+        if (!client.userID) await client.connectUser({ id: info.user.id, name: info.user.name }, info.token);
+      },
+      async disconnect() { if (client) { try { await client.disconnectUser(); } catch {} } client = null; },
+      async unread() {
+        const chans = await client.queryChannels({ type: "messaging", members: { $in: [client.userID] } }, {}, { limit: 30, watch: false, state: true });
+        return Object.fromEntries(chans.map(ch => [ch.id, ch.countUnread()]));
+      },
+      async open(roomId, h) {
+        const ch = client.channel("messaging", roomId);
+        await ch.watch({ messages: { limit: 40 } });
+        const subs = [
+          ch.on("message.new", e => e.message && !e.message.parent_id && h.onNew(map(e.message))),
+          ch.on("message.updated", e => e.message && h.onUpdate(map(e.message))),
+          ch.on("message.deleted", e => e.message && h.onDelete(e.message.id))
+        ];
+        ch.markRead().catch(() => {});
+        const role = ch.state.membership && ch.state.membership.channel_role;
+        return {
+          messages: ch.state.messages.filter(m => !m.parent_id).map(map),
+          canModerate: role === "channel_moderator" || role === "channel_admin",
+          send: text => ch.sendMessage({ text }),
+          remove: id => client.deleteMessage(id),
+          async older() {
+            const first = ch.state.messages[0];
+            if (!first) return [];
+            const r = await ch.query({ messages: { limit: 40, id_lt: first.id } });
+            return (r.messages || []).filter(m => !m.parent_id).map(map);
+          },
+          read: () => ch.markRead().catch(() => {}),
+          close() { subs.forEach(s => s && s.unsubscribe && s.unsubscribe()); ch.stopWatching().catch(() => {}); }
+        };
+      }
+    };
+  })()
+};
+
+let chatInfo = null, chatAdapter = null, chatRoom = null, chatUnread = {};
+const chatNotSetUp = m => /not found|404|Failed to send|isn't set up|STREAM_API/i.test(m || "");
+async function chatConnect() {
+  if (chatAdapter && chatInfo && chatInfo.user.id === session.user.id) return chatAdapter;
+  const { data, error } = await sb.functions.invoke("chat", { body: { action: "connect" } });
+  let err = data && data.error;
+  if (error && !err) { try { const b = await error.context.json(); err = b && b.error; } catch {} err = err || error.message; }
+  if (err) throw new Error(chatNotSetUp(err) ? "Chat isn't set up yet. The site owner needs to add the chat functions in Supabase." : err);
+  const ad = CHAT_ADAPTERS[data.provider];
+  if (!ad) throw new Error("Unknown chat service: " + data.provider);
+  await ad.connect(data);
+  chatInfo = data; chatAdapter = ad;
+  return ad;
+}
+async function chatDisconnect() {
+  if (chatRoom) { chatRoom.close(); chatRoom = null; }
+  if (chatAdapter) await chatAdapter.disconnect();
+  chatAdapter = null; chatInfo = null; chatUnread = {};
+}
+async function refreshChatBadges() {
+  try {
+    const ad = await chatConnect();
+    chatUnread = await ad.unread();
+    document.querySelectorAll("[data-chat-badge]").forEach(b => {
+      const n = chatUnread["circle-" + b.dataset.chatBadge] || 0;
+      b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n);
+    });
+  } catch (e) { console.warn("chat badges", e); }
+}
+
+function linkify(text) {
+  const out = [], re = /\bhttps?:\/\/[^\s<>"']+/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push(el("a", { href: m[0], target: "_blank", rel: "noopener nofollow", text: m[0] }));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+async function openCircleChat(c) {
+  if (!session) return;
+  if (chatRoom) { chatRoom.close(); chatRoom = null; }
+  selected = null; paintMap();
+  showView("detail");
+  const list = el("div", { class: "chat-list", role: "log", "aria-live": "polite" }, el("p", { class: "hint", text: "Opening chat…" }));
+  const input = el("textarea", { rows: "2", maxlength: "2000", placeholder: `Message ${c.name}`, "aria-label": "Message", disabled: true });
+  const send = el("button", { type: "button", class: "visit-btn on chat-send", disabled: true }, "Send");
+  const say = el("p", { class: "hint", "aria-live": "polite" });
+  $("detail").replaceChildren(
+    el("button", { type: "button", class: "back", onclick: () => { if (chatRoom) { chatRoom.close(); chatRoom = null; } openCircles(c.id); } }, "← Circles"),
+    el("div", { class: "d-head" }, el("h2", {}, c.name, el("span", { class: "chat-sub", text: " · Chat" }))),
+    el("p", { class: "hint", text: "Only members of this circle can read this chat. Admins can delete any message." }),
+    list,
+    el("div", { class: "chat-compose" }, input, send), say);
+
+  let room, msgs = [];
+  const me = session.user.id;
+  const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  let olderBtn = null, noMore = false;
+  const draw = (stick) => {
+    const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+    const kids = [];
+    if (!noMore && msgs.length >= 40) {
+      olderBtn = el("button", { type: "button", class: "linkbtn chat-older" }, "Load earlier messages");
+      olderBtn.onclick = async () => {
+        olderBtn.disabled = true;
+        const prevH = list.scrollHeight;
+        try {
+          const more = await room.older();
+          if (!more.length) noMore = true;
+          const ids = new Set(msgs.map(m => m.id));
+          msgs = [...more.filter(m => !ids.has(m.id)), ...msgs];
+          draw(false);
+          list.scrollTop = list.scrollHeight - prevH;
+        } catch { olderBtn.disabled = false; }
+      };
+      kids.push(olderBtn);
+    }
+    if (!msgs.length) kids.push(el("p", { class: "hint chat-empty", text: "No messages yet. Say hello!" }));
+    let lastDay = "", lastUser = "";
+    msgs.forEach(m => {
+      const d = new Date(m.at), day = dayFmt.format(d);
+      if (day !== lastDay) { kids.push(el("div", { class: "chat-day", text: day })); lastDay = day; lastUser = ""; }
+      const mine = m.userId === me;
+      const del = !m.deleted && (mine || room.canModerate) ? el("button", { type: "button", class: "chat-del", "aria-label": "Delete message", title: "Delete" }, "✕") : null;
+      if (del) {
+        let armed = false;
+        del.onclick = async () => {
+          if (!armed) { armed = true; del.textContent = "Delete?"; del.classList.add("armed"); setTimeout(() => { armed = false; del.textContent = "✕"; del.classList.remove("armed"); }, 3000); return; }
+          try { await room.remove(m.id); } catch (e) { say.textContent = "Couldn't delete: " + (e.message || e); }
+        };
+      }
+      kids.push(el("div", { class: "chat-msg" + (mine ? " mine" : "") + (m.deleted ? " gone" : "") },
+        !mine && m.userId !== lastUser ? el("div", { class: "chat-name", text: m.name }) : null,
+        el("div", { class: "chat-bubble" }, m.deleted ? el("i", { text: "Message deleted" }) : linkify(m.text),
+          el("span", { class: "chat-time", text: timeFmt.format(d) }), del)));
+      lastUser = m.userId;
+    });
+    list.replaceChildren(...kids);
+    if (stick || nearBottom) list.scrollTop = list.scrollHeight;
+  };
+  const alive = () => document.body.contains(list);
+  try {
+    const ad = await chatConnect();
+    room = await ad.open("circle-" + c.id, {
+      onNew: m => { if (!alive()) { room.close(); return; } if (!msgs.some(x => x.id === m.id)) msgs.push(m); draw(m.userId === me); room.read(); },
+      onUpdate: m => { if (!alive()) return; msgs = msgs.map(x => x.id === m.id ? m : x); draw(false); },
+      onDelete: id => { if (!alive()) return; msgs = msgs.map(x => x.id === id ? { ...x, deleted: true, text: "" } : x); draw(false); }
+    });
+    chatRoom = room;
+    msgs = room.messages; noMore = msgs.length < 40;
+    chatUnread["circle-" + c.id] = 0;
+    draw(true);
+    input.disabled = false; send.disabled = false; input.focus();
+  } catch (e) {
+    list.replaceChildren(el("p", { class: "hint", text: e.message || "Couldn't open the chat." }));
+    return;
+  }
+  const doSend = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    send.disabled = true;
+    try { await room.send(text); input.value = ""; say.textContent = ""; }
+    catch (e) { say.textContent = "Couldn't send: " + (e.message || e); }
+    finally { send.disabled = false; input.focus(); }
+  };
+  send.onclick = doSend;
+  input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); doSend(); } });
 }
 
 function closeDetail() {
