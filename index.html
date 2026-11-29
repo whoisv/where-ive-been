@@ -184,6 +184,25 @@ button, input, textarea { font: inherit; color: inherit; }
 .chat-compose { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; padding: 8px 0; background: var(--surface); }
 .chat-compose textarea { flex: 1 1 auto; width: auto; min-width: 0; min-height: 44px; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; resize: none; background: var(--surface); color: var(--ink); }
 .chat-compose .chat-send { flex: 0 0 auto; width: auto; margin: 0; padding: 10px 18px; }
+.me-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.me-row .me-line { flex: 1 1 auto; }
+.me-row:has(> .me-line[hidden]):has(> .circles-pill[hidden]) { display: none; }
+.circles-pill { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--accent); background: var(--surface); border: 1.5px solid var(--accent); border-radius: 999px; padding: 5px 12px; cursor: pointer; margin-left: auto; flex: none; white-space: nowrap; }
+.circles-pill:hover { background: var(--accent-soft, #e6edff); }
+.circles-strip { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 10px; background: var(--bg); }
+.cs-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.cs-head .linkbtn { font-size: 12.5px; font-weight: 500; }
+.cs-empty { margin: 0 0 8px; font-size: 12.5px; }
+.cs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cchip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.cchip:hover { border-color: var(--accent); }
+.cchip .cname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; }
+.cchip.invite { border-color: var(--accent); background: var(--accent-soft, #e6edff); }
+.cchip.add { color: var(--accent); border-style: dashed; }
+.circles-nudge { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 12px; max-width: min(520px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: 0 12px 36px rgba(0,0,0,.18); font-size: 14px; }
+.nudge-ico { font-size: 26px; }
+.circles-nudge .nudge-go { width: auto; flex: none; padding: 8px 14px; margin: 0; }
+.nudge-x { all: unset; cursor: pointer; color: var(--muted); padding: 4px; }
 .share-dlg { border: 0; padding: 0; background: transparent; max-width: none; max-height: none; color: var(--ink); }
 .share-dlg::backdrop { background: rgba(10, 16, 24, .55); backdrop-filter: blur(2px); }
 .share-box { background: var(--surface); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.35); width: min(940px, calc(100vw - 48px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: hidden; }
@@ -433,11 +452,12 @@ details.more .more-body { display: grid; gap: 18px; padding: 4px 12px 14px; }
         <button type="button" role="tab" id="vStates" aria-selected="false">States</button>
         <button type="button" role="tab" id="vParks" aria-selected="false">National Parks</button>
       </div>
-      <div class="me-line" id="meLine" hidden></div>
+      <div class="me-row"><div class="me-line" id="meLine" hidden></div><button type="button" class="circles-pill" id="circlesPill" hidden>👥 Circles <span class="chat-badge" id="circlesCount" hidden></span></button></div>
       <div class="big"><strong id="count">0</strong><span id="countLabel">countries visited</span><button type="button" class="share-btn" id="shareBtn" hidden>Share my map</button></div>
       <div class="tiles" id="tiles"></div>
       <ul class="conts" id="conts"></ul>
       <button type="button" class="badge-row" id="badgeRow" aria-label="See all badges"></button>
+      <div class="circles-strip" id="circlesStrip" hidden></div>
       <div class="status" id="status"><span id="statusText"><i class="dot"></i>Connecting…</span><span style="display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="linkbtn" id="importBtn">Import a list</button><button type="button" class="linkbtn" id="copyBtn">Copy my list</button><button type="button" class="linkbtn" id="circlesBtn" hidden>Circles</button><button type="button" class="linkbtn" id="profileBtn" hidden>Profile</button><a class="linkbtn" id="adminLink" href="admin.html" hidden>Admin</a><button type="button" class="linkbtn" id="signOutBtn" hidden>Sign out</button><button type="button" class="linkbtn" id="helpBtn">Help</button></span></div>
     </div>
 
@@ -507,6 +527,7 @@ details.more .more-body { display: grid; gap: 18px; padding: 4px 12px 14px; }
   </aside>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="circles-nudge" id="circlesNudge" role="status" hidden></div>
 <dialog class="share-dlg" id="shareDlg" aria-labelledby="shareTitle"></dialog>
 <datalist id="usStates"></datalist>
 
@@ -519,7 +540,7 @@ details.more .more-body { display: grid; gap: 18px; padding: 4px 12px 14px; }
 "use strict";
 
 /* Bump on every change so it's easy to see which version is live. */
-const APP_VERSION = "v1.23 · Nov 28, 2026";
+const APP_VERSION = "v1.24 · Nov 28, 2026 · preview";
 
 /* ---------- Reference data ---------- */
 const CONTINENTS = {
@@ -1093,7 +1114,7 @@ function openHelp() {
       sec("Circles",
         UL([
           "Personal is your own circle: everything you add starts there, private to you.",
-          "A circle is a private group you invite people to, such as family or friends. Click Circles next to Profile to start one; you'll be its admin and get an invite link to send by text or email.",
+          "A circle is a private group you invite people to, such as family or friends. Click 👥 Circles at the top of the panel, or + Start a circle under your badges, to start one; you'll be its admin and get an invite link to send by text or email.",
           "Circle members see each other's screen name, home, counts and which places they've visited (\"From your circles\" on a place page), plus a circle leaderboard on the Leaderboard tab. Never email, trips or notes.",
           "Photos: each member chooses whether to share their photos with each circle. Shared photos appear on a place's page under \"Shared with you\".",
           "Admins can invite, rename the circle, make other members admins, remove members, make a new invite link (the old one stops working) and delete the circle. Not every member is an admin.",
@@ -1391,6 +1412,7 @@ function openProfile() {
 }
 $("profileBtn").onclick = openProfile;
 $("circlesBtn").onclick = () => openCircles();
+$("circlesPill").onclick = () => openCircles();
 
 /* Admin link: only for accounts in the admins table (admin.sql). The admin page's data is
    protected in the database; this only decides whether to show the link. */
@@ -1406,8 +1428,9 @@ function handleSession(s, event) {
   session = s;
   $("signOutBtn").hidden = !s;
   $("profileBtn").hidden = !s;
-  $("circlesBtn").hidden = !s;
-  if (!s) { myCircles = []; chatDisconnect(); }
+  $("circlesBtn").hidden = true;   // replaced by the Circles button at the top of the panel
+  if (!s) { myCircles = []; myInvites = []; chatDisconnect(); chatActivityHooked = false; }
+  renderCirclesStrip();
   $("shareBtn").hidden = !s;
   if (!s) $("adminLink").hidden = true;
   if (s && prev === s.user.id && P.mode === "cloud" && !pendingCodes().size) setStatus("ok", signedInText());
@@ -2557,6 +2580,7 @@ async function loadCircles() {
   const { data, error } = await sb.rpc("my_circles");
   circlesNotSetUp = !!error && /function|schema cache|does not exist/i.test(error.message || "");
   myCircles = error ? [] : (data || []);
+  renderCirclesStrip();
 }
 
 /* An invite link (#join=CODE) is remembered until the person is signed in. */
@@ -2574,6 +2598,7 @@ async function loadInvites() {
   if (!sb || !session) { myInvites = []; return; }
   const { data, error } = await sb.rpc("my_invites");
   myInvites = error ? [] : (data || []);
+  renderCirclesStrip();
 }
 
 /* After sign-in: email invitations first, then an invite link that was opened. */
@@ -2902,6 +2927,10 @@ const CHAT_ADAPTERS = {
         if (!client.userID) await client.connectUser({ id: info.user.id, name: info.user.name }, info.token);
       },
       async disconnect() { if (client) { try { await client.disconnectUser(); } catch {} } client = null; },
+      onActivity(cb) {   // new messages or reads anywhere → refresh unread counts
+        if (!client) return;
+        client.on(e => { if (["notification.message_new", "message.new", "notification.mark_read"].includes(e.type)) cb(); });
+      },
       async unread() {
         const chans = await client.queryChannels({ type: "messaging", members: { $in: [client.userID] } }, {}, { limit: 30, watch: false, state: true });
         return Object.fromEntries(chans.map(ch => [ch.id, ch.countUnread()]));
@@ -2962,6 +2991,7 @@ async function refreshChatBadges() {
       const n = chatUnread["circle-" + b.dataset.chatBadge] || 0;
       b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n);
     });
+    updateCirclesCount();
   } catch (e) { console.warn("chat badges", e); }
 }
 
@@ -3052,6 +3082,8 @@ async function openCircleChat(c) {
     chatRoom = room;
     msgs = room.messages; noMore = msgs.length < 40;
     chatUnread["circle-" + c.id] = 0;
+    document.querySelectorAll(`[data-chat-badge="${c.id}"]`).forEach(b => { b.hidden = true; });
+    updateCirclesCount();
     draw(true);
     input.disabled = false; send.disabled = false; input.focus();
     input.scrollIntoView({ block: "nearest" });
@@ -3069,6 +3101,65 @@ async function openCircleChat(c) {
   };
   send.onclick = doSend;
   input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); doSend(); } });
+}
+
+/* ---------- Circles on the main panel: strip, button count, one-time nudge ---------- */
+const NUDGE_KEY = "wib-circles-nudge";
+function circlesTotalUnread() {
+  return Object.values(chatUnread || {}).reduce((a, b) => a + (b || 0), 0) + (myInvites ? myInvites.length : 0);
+}
+function updateCirclesCount() {
+  const b = $("circlesCount");
+  if (!b) return;
+  const n = circlesTotalUnread();
+  b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n);
+  $("circlesPill").setAttribute("aria-label", n ? `Circles, ${n} new` : "Circles");
+}
+let badgeTimer = null, badgeAt = 0, chatActivityHooked = false;
+function refreshChatBadgesSoon(force) {
+  if (!myCircles.length) return;
+  clearTimeout(badgeTimer);
+  const wait = force ? 1200 : Math.max(0, 60000 - (Date.now() - badgeAt));
+  badgeTimer = setTimeout(async () => {
+    badgeAt = Date.now();
+    await refreshChatBadges();
+    if (!chatActivityHooked && chatAdapter && chatAdapter.onActivity) { chatActivityHooked = true; chatAdapter.onActivity(() => refreshChatBadgesSoon(true)); }
+  }, force ? 1200 : (badgeAt ? wait : 0));
+}
+function dismissNudge() {
+  try { localStorage.setItem(NUDGE_KEY, "1"); } catch {}
+  const n = $("circlesNudge"); if (n) n.hidden = true;
+}
+function renderCirclesStrip() {
+  const strip = $("circlesStrip"), pill = $("circlesPill"), nudge = $("circlesNudge");
+  if (!strip) return;
+  const on = !!(sb && session) && !circlesNotSetUp;
+  pill.hidden = !on; strip.hidden = !on;
+  if (!on) { nudge.hidden = true; return; }
+  const chips = [];
+  (myInvites || []).forEach(inv => chips.push(el("button", { type: "button", class: "cchip invite", onclick: () => openInvite(inv) },
+    "✉️ ", el("b", { text: inv.circle_name }), " · you're invited")));
+  myCircles.forEach(c => chips.push(el("button", { type: "button", class: "cchip", title: `Open the ${c.name} chat`, onclick: () => openCircleChat(c) },
+    el("span", { class: "cname", text: c.name }), el("span", { class: "chat-badge", "data-chat-badge": c.id, hidden: true }))));
+  chips.push(el("button", { type: "button", class: "cchip add", onclick: () => openCircles() }, "+ Start a circle"));
+  const empty = !myCircles.length && !(myInvites || []).length;
+  strip.replaceChildren(
+    el("div", { class: "cs-head" }, el("span", { text: "👥 Your circles" }),
+      el("button", { type: "button", class: "linkbtn", onclick: () => openCircles() }, empty ? "What's this?" : "Manage")),
+    ...(empty ? [el("p", { class: "hint cs-empty", text: "Travel with family or friends? Start a circle to compare maps, see who's been where, and chat." })] : []),
+    el("div", { class: "cs-chips" }, chips));
+  // keep counts we already know
+  strip.querySelectorAll("[data-chat-badge]").forEach(b => { const n = chatUnread["circle-" + b.dataset.chatBadge] || 0; b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n); });
+  updateCirclesCount();
+  let seen = false; try { seen = localStorage.getItem(NUDGE_KEY) === "1"; } catch {}
+  if (!empty) { if (!seen) dismissNudge(); seen = true; }
+  nudge.hidden = seen;
+  if (!seen) nudge.replaceChildren(
+    el("span", { class: "nudge-ico", text: "👥" }),
+    el("div", {}, el("b", { text: "New: Circles" }), el("br"), "Compare maps and chat with your family and friends."),
+    el("button", { type: "button", class: "visit-btn on nudge-go", onclick: () => { dismissNudge(); openCircles(); } }, "Start one"),
+    el("button", { type: "button", class: "nudge-x", "aria-label": "Dismiss", onclick: dismissNudge }, "✕"));
+  refreshChatBadgesSoon(false);
 }
 
 function closeDetail() {
